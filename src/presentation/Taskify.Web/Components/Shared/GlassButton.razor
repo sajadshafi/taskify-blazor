@@ -1,0 +1,9 @@
+﻿<button class="glass-btn text-warning" @onclick="OnClick">
+    @ChildContent
+</button>
+
+@code {
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string AdditionalClass { get; set; } = string.Empty;
+}

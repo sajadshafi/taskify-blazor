@@ -1,0 +1,16 @@
+﻿body {
+    background-image: url('../images/bg-design.jpg');
+}
+
+:root {
+
+    /* notify colors */
+    --notify-success: #3eb75e;
+    --notify-danger: #ff0003;
+    --notify-warning: #ff8f3c;
+    --notify-info: #1ba2db;
+
+    --font-primary: 'Poppins', sans-serif;
+    --font-secondary: 'Montserrat', sans-serif;
+    --font-logo: 'Bungee Inline', cursive;
+}

@@ -1,0 +1,22 @@
+# Test registration endpoint
+POST https://localhost:7249/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe", 
+  "email": "john.doe@example.com",
+  "password": "TestPassword123!",
+  "confirmPassword": "TestPassword123!"
+}
+
+###
+
+# Test login endpoint  
+POST https://localhost:7249/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "john.doe@example.com",
+  "password": "TestPassword123!"
+}

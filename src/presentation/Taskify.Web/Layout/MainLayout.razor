@@ -1,0 +1,13 @@
+﻿@inherits LayoutComponentBase
+<div class="flex min-h-screen gap-2 p-2">
+        <NavMenu />
+    <main class="flex w-full flex-col gap-2">
+        <div class="glass-wrapper h-[2.5rem]">
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        </div>
+
+        <div class="flex-grow rounded-sm">
+            @Body
+        </div>
+    </main>
+</div>

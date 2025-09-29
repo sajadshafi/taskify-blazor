@@ -1,0 +1,56 @@
+﻿@using Taskify.Web.Models
+
+<div class="@NavMenuCssClass sidebar flex h-screen flex-col gap-2">
+    <div class="glass-wrapper logo-wrapper flex h-[2.5rem] items-center px-2">
+        @if (!collapseNavMenu)
+        {
+            <div class="logo-container flex items-center">
+                <img class="h-[30px] w-auto" src="images/logo.png" />
+                <a class="logo-text ms-2 text-2xl text-[#ea5508]" href="#">Taskify</a>
+            </div>
+        }
+        <div>
+            <input checked="@(!collapseNavMenu)" onchange="@ToggleNavMenu" id="checkbox2" type="checkbox">
+            <label class="toggle toggle2" for="checkbox2">
+                <span id="bar4" class="bars bg-gray-600"></span>
+                <span id="bar5" class="bars bg-gray-600"></span>
+                <span id="bar6" class="bars bg-gray-600"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="glass-wrapper flex-grow overflow-y-scroll">
+        <nav class="@($"sidebar-nav flex flex-col p-2 {(collapseNavMenu ? " gap-1" : " gap-2")}")">
+            @foreach (var menuItem in menuItems)
+            {
+                <div class="">
+                    <NavLink class="@($"nav-link-wrapper item-center flex w-full gap-2 rounded-sm bg-[rgba(255,255,255,.6)] hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)] {(collapseNavMenu ? "p-1" : "p-2")}")" Href="@menuItem.Link">
+                        <i class="fa-solid fa-@menuItem.Icon nav-icon px-1"></i>
+                        <span class="nav-link-text">@menuItem.Text</span>
+                    </NavLink>
+                </div>
+            }
+        </nav>
+    </div>
+</div>
+
+@code {
+    private bool collapseNavMenu = false;
+
+    private readonly MenuItem[] menuItems = [
+        new MenuItem { Icon = "gauge", Text = "Dashboard", Link = "/dashboard" },
+        new MenuItem { Icon = "diagram-project", Text = "Projects", Link = "/projects" },
+        new MenuItem { Icon = "list-check", Text = "Tasks", Link = "/tasks" },
+        new MenuItem { Icon = "calendar", Text = "Calendar", Link = "/calendar" },
+        new MenuItem { Icon = "users", Text = "People", Link = "/people" },
+        new MenuItem { Icon = "user", Text = "Profile", Link = "/profile" },
+        new MenuItem { Icon = "gear", Text = "Settings", Link = "/settings" }
+    ];
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse-sidebar" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+}

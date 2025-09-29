@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>610ad571-7fd8-4a1b-b231-590ba867b05a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="9.5.0" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="9.5.0" />
+	  <PackageReference Include="KubernetesClient" Version="17.0.14" />
+	  <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+	<Sdk Name="Aspire.AppHost.Sdk" Version="9.4.0" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\presentation\Taskify.Api\Taskify.Api.csproj" />
+    <ProjectReference Include="..\..\src\presentation\Taskify.Web\Taskify.Web.csproj" />
+    <ProjectReference Include="..\Taskify.ServiceDefaults\Taskify.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
