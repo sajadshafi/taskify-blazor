@@ -3,13 +3,11 @@
 }
 
 :root {
-
     /* notify colors */
     --notify-success: #3eb75e;
     --notify-danger: #ff0003;
     --notify-warning: #ff8f3c;
     --notify-info: #1ba2db;
-
     --font-primary: 'Poppins', sans-serif;
     --font-secondary: 'Montserrat', sans-serif;
     --font-logo: 'Bungee Inline', cursive;
@@ -21,6 +19,7 @@
         opacity: 0;
         transform: translateY(30px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -55,7 +54,7 @@
         width: 10px;
         height: 10px;
         border-radius: 3px;
-        transition: all 0.3s ease-in-out;
+        transition: all 0.2s ease-in-out;
     }
 
     .cyberpunk-checkbox:checked:before {
@@ -69,4 +68,24 @@
     user-select: none;
     display: flex;
     align-items: center;
+}
+
+.nav-active-link {
+    background: rgba(233,84,7,.3);
+    color: rgb(233,84,7);
+}
+
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px #ffffff00 inset; /* Example: White background */
+    -webkit-text-fill-color: #000000; /* Example: Black text color */
+    transition: background-color 5000s ease-in-out 0s; /* Optional: smooth transition */
 }

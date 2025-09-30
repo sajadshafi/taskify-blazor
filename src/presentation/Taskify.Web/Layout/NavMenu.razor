@@ -24,7 +24,8 @@
             @foreach (var menuItem in menuItems)
             {
                 <div class="">
-                    <NavLink class="@($"nav-link-wrapper item-center flex w-full gap-2 rounded-sm bg-[rgba(255,255,255,.6)] hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)] {(collapseNavMenu ? "p-1" : "p-2")}")" Href="@menuItem.Link">
+                    <NavLink class="@($"nav-link-wrapper item-center flex w-full gap-2 rounded-sm bg-[rgba(255,255,255,.6)] hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)] {(collapseNavMenu ? "p-1" : "p-2")}")" Href="@menuItem.Link"
+                    ActiveClass="nav-active-link">
                         <i class="fa-solid fa-@menuItem.Icon nav-icon px-1"></i>
                         <span class="nav-link-text">@menuItem.Text</span>
                     </NavLink>
