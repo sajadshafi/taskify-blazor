@@ -19,15 +19,19 @@
         </div>
     </div>
 
-    <div class="glass-wrapper flex-grow overflow-y-scroll">
-        <nav class="@($"sidebar-nav flex flex-col p-2 {(collapseNavMenu ? " gap-1" : " gap-2")}")">
+    <div class="glass-wrapper flex-grow">
+        <nav class="@($"sidebar-nav flex flex-col p-2 {(collapseNavMenu ? " gap-0.5" : " gap-1")}")">
             @foreach (var menuItem in menuItems)
             {
                 <div class="">
-                    <NavLink class="@($"nav-link-wrapper item-center flex w-full gap-2 rounded-sm bg-[rgba(255,255,255,.6)] hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)] {(collapseNavMenu ? "p-1" : "p-2")}")" Href="@menuItem.Link"
+                    <NavLink class="@($"relative group nav-link-wrapper item-center flex w-full gap-2 rounded-sm bg-[rgba(255,255,255,.6)] hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)] {(collapseNavMenu ? "p-1" : "p-1")}")" Href="@menuItem.Link"
                     ActiveClass="nav-active-link">
                         <i class="fa-solid fa-@menuItem.Icon nav-icon px-1"></i>
-                        <span class="nav-link-text">@menuItem.Text</span>
+                        <span class="nav-link-text -mt-0.5">@menuItem.Text</span>
+                        @if (collapseNavMenu)
+                        {
+                            <span class="nav-tooltip absolute top-1/2 left-[117%] origin-left -translate-y-1/2 scale-0 rounded-sm bg-[rgb(233,84,7)] px-1.5 py-0.5 text-sm text-white transition-transform duration-200 group-hover:scale-100">@menuItem.Text</span>
+                        }
                     </NavLink>
                 </div>
             }

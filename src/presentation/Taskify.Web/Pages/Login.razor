@@ -1,6 +1,12 @@
 ﻿@page "/"
 @layout LoginLayout
 @inject NavigationManager NavigationManager
+@inject IAuthApiService AuthApiService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@using Taskify.Web.Services
+@using Taskify.Web.Models
+@using Taskify.Web.Components.Shared
+@using System.ComponentModel.DataAnnotations
 
 <PageTitle>Taskify | Login</PageTitle>
 
@@ -101,10 +107,15 @@
     </div>
 </div>
 
+<!-- Error Dialog -->
+<ErrorDialog IsVisible="@showErrorDialog" Message="@errorMessage" OnClose="@CloseErrorDialog" />
+
 @code {
     private LoginModel loginModel = new();
     private bool showPassword = false;
     private bool isLoading = false;
+    private bool showErrorDialog = false;
+    private string errorMessage = string.Empty;
 
     private void TogglePasswordVisibility()
     {
@@ -116,16 +127,39 @@
         isLoading = true;
         try
         {
-            // Simulate API call
-            await Task.Delay(2000);
+            var loginRequest = new LoginRequest(loginModel.Email, loginModel.Password);
+            var result = await AuthApiService.LoginAsync(loginRequest);
 
-            // Navigate to dashboard after successful login
-            NavigationManager.NavigateTo("/dashboard");
+            if (result.IsSuccess)
+            {
+                // Store authentication state
+                await AuthStateProvider.MarkUserAsAuthenticated(result.Value);
+                
+                // Navigate to dashboard after successful login (SPA navigation, no page refresh)
+                NavigationManager.NavigateTo("/dashboard");
+            }
+            else
+            {
+                // Show error message
+                errorMessage = result.Error.Description;
+                showErrorDialog = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "An unexpected error occurred. Please try again.";
+            showErrorDialog = true;
         }
         finally
         {
             isLoading = false;
         }
+    }
+
+    private void CloseErrorDialog()
+    {
+        showErrorDialog = false;
+        errorMessage = string.Empty;
     }
 
     private class LoginModel

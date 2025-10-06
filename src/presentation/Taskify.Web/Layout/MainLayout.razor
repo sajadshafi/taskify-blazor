@@ -1,13 +1,131 @@
 ﻿@inherits LayoutComponentBase
-<div class="flex min-h-screen gap-2 p-2">
-        <NavMenu />
-    <main class="flex w-full flex-col gap-2">
-        <div class="glass-wrapper h-[2.5rem]">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+@inject IAuthApiService AuthApiService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.Components.Authorization
+@using Taskify.Web.Services
+@using System.Security.Claims
 
-        <div class="flex-grow rounded-sm">
-            @Body
+<AuthorizeView>
+    <Authorized>
+        <div class="flex min-h-screen gap-2 p-2">
+            <NavMenu />
+            <main class="flex w-full flex-col gap-2">
+                <div class="flex gap-2">
+                    <div class="glass-wrapper flex h-[2.5rem] flex-1 items-center"></div>
+                    <div class="glass-wrapper flex h-[2.5rem] w-fit items-center">
+                        <button class="cursor-pointer px-1 text-lg">
+                            <i class="fa-solid fa-bell"></i>
+                        </button>
+                    </div>
+                    <div class="glass-wrapper relative flex h-[2.5rem] w-fit items-center overflow-visible">
+                        <button @onclick="@ToggleDropdown" class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-lg text-gray-950/70 transition-colors hover:text-[rgb(233,84,7)]">
+                            <span class="flex h-[2rem] w-[2rem] items-center justify-center rounded-full bg-white/90"><i class="fa-solid fa-user"></i></span>
+                            <span class="flex flex-col text-sm">
+                                <span>@GetUserFullName(context)</span>
+                                <span class="text-[10px]">@GetUserRole(context)</span>
+                            </span>
+                            <i class="fa-solid fa-angle-down @(isDropdownOpen ? "rotate-180" : "") transition-transform"></i>
+                        </button>
+                        <div class="absolute top-[112%] right-0 left-0 z-20 bg-[#ffffff42] transition-all duration-300 ease-in-out @(isDropdownOpen ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2")">
+                            <div class="glass-wrapper">
+                                <div class="">
+                                    <div class="py-1">
+                                        <a href="/profile" class="block rounded-sm px-4 py-2 text-sm text-gray-900 transition-colors hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)]">
+                                            <i class="fa-solid fa-user mr-2"></i>Profile
+                                        </a>
+                                        <a href="/settings" class="block rounded-sm px-4 py-2 text-sm text-gray-900 transition-colors hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)]">
+                                            <i class="fa-solid fa-cog mr-2"></i>Settings
+                                        </a>
+                                        <hr class="my-1 h-0.5 w-full border-gray-700/20">
+                                        <button @onclick="HandleSignOut" class="block w-full text-left rounded-sm px-4 py-2 text-sm text-gray-900 transition-colors hover:bg-[rgba(233,84,7,.3)] hover:text-[rgb(233,84,7)]">
+                                            <i class="fa-solid fa-sign-out-alt mr-2"></i>
+                                            @if (isLoggingOut)
+                                            {
+                                                <span>Signing out...</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Sign Out</span>
+                                            }
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="-z-2 flex-grow rounded-sm">
+                    @Body
+                </div>
+            </main>
         </div>
-    </main>
-</div>
+    </Authorized>
+    <NotAuthorized>
+        @{
+            NavigationManager.NavigateTo("/");
+        }
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private bool isDropdownOpen = false;
+    private bool isLoggingOut = false;
+
+    private void ToggleDropdown()
+    {
+        isDropdownOpen = !isDropdownOpen;
+    }
+
+    private void CloseDropdown()
+    {
+        isDropdownOpen = false;
+    }
+
+    private async Task HandleSignOut()
+    {
+        if (isLoggingOut) return;
+
+        isLoggingOut = true;
+        CloseDropdown();
+
+        try
+        {
+            // Call logout API
+            await AuthApiService.LogoutAsync();
+        }
+        catch (Exception)
+        {
+            // Even if logout API fails, we still clear local state
+        }
+        finally
+        {
+            // Clear authentication state
+            await AuthStateProvider.MarkUserAsLoggedOut();
+            
+            // Navigate to login page (SPA navigation, no page refresh)
+            NavigationManager.NavigateTo("/");
+            
+            isLoggingOut = false;
+        }
+    }
+
+    private string GetUserFullName(AuthenticationState authState)
+    {
+        var firstName = authState.User.FindFirst(ClaimTypes.GivenName)?.Value;
+        var lastName = authState.User.FindFirst(ClaimTypes.Surname)?.Value;
+        
+        if (!string.IsNullOrEmpty(firstName) && !string.IsNullOrEmpty(lastName))
+        {
+            return $"{firstName} {lastName}";
+        }
+        
+        return authState.User.FindFirst(ClaimTypes.Name)?.Value ?? "User";
+    }
+
+    private string GetUserRole(AuthenticationState authState)
+    {
+        var role = authState.User.FindFirst(ClaimTypes.Role)?.Value ?? "Member";
+        return $"{role} profile";
+    }
+}

@@ -10,9 +10,9 @@
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.sidebar.collapse-sidebar {
-    width: 2.5rem;
-}
+    .sidebar.collapse-sidebar {
+        width: 2.6rem;
+    }
 
 .logo-wrapper {
     justify-content: space-between;
@@ -146,3 +146,21 @@
     transition-duration: .5s;
     transform: rotate(180deg);
 }
+
+
+.nav-tooltip {
+}
+
+    .nav-tooltip::before {
+        content: "";
+        position: absolute;
+        height: 6px;
+        width: 6px;
+        top: 50%;
+        right: 100%;
+        transform: translateY(-50%);
+        border-top: 6px solid transparent;
+        border-left: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        border-right: 6px solid rgb(233,84,7);
+    }

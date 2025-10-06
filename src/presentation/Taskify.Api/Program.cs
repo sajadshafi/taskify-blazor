@@ -31,6 +31,17 @@ try
     // Add Serilog
     builder.Host.UseSerilog();
 
+    // Add CORS for Blazor WebAssembly
+    builder.Services.AddCors(options =>
+    {
+        options.AddDefaultPolicy(policy =>
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        });
+    });
+
     // Add services to the container.
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -96,6 +107,9 @@ try
 
     app.UseHttpsRedirection();
     app.UseRouting();
+
+    // Enable CORS - must be after UseRouting and before UseAuthentication
+    app.UseCors();
 
     // Authentication & Authorization
     app.UseAuthentication();
