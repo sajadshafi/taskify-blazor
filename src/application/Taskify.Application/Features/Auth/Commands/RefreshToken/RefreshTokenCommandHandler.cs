@@ -35,7 +35,7 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
       {
         _logger.LogWarning("Invalid token provided for refresh");
         return Result.Failure<AuthResponse>(
-            Error.Unauthorized("Auth.InvalidToken", "Invalid Token", "Invalid or expired token"));
+            [Error.Unauthorized("Auth.InvalidToken", "Invalid or expired token")]);
       }
 
       var user = await _userManager.FindByIdAsync(userId.ToString()!);
@@ -43,7 +43,7 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
       {
         _logger.LogWarning("User not found or inactive for refresh token: {UserId}", userId);
         return Result.Failure<AuthResponse>(
-            Error.Unauthorized("Auth.UserNotFound", "User Not Found", "User not found or inactive"));
+            [Error.Unauthorized("Auth.UserNotFound", "User not found or inactive")]);
       }
 
       var token = _jwtService.GenerateAccessToken(user.Id, user.Email!, user.UserName!, user.Role.ToString());
@@ -59,7 +59,7 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
     {
       _logger.LogError(ex, "Error during token refresh");
       return Result.Failure<AuthResponse>(
-          Error.ServerError("Auth.RefreshError", "Refresh Error", "An error occurred during token refresh"));
+          [Error.ServerError("Auth.RefreshError", "An error occurred during token refresh")]);
     }
   }
 

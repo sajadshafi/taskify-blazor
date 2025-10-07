@@ -32,20 +32,20 @@ public class CreateUserCommandHandler : ICommandHandler<CreateUserCommand, Creat
         if (await _userRepository.IsUserNameTakenAsync(request.UserName, cancellationToken))
         {
             _logger.LogWarning("Username {UserName} is already taken", request.UserName);
-            return Result.Failure<CreateUserResponse>(Error.Conflict("User.UserNameTaken", "Username taken", "The username is already taken"));
+            return Result.Failure<CreateUserResponse>([Error.Conflict("User.UserNameTaken", "The username is already taken")]);
         }
 
         // Check if email is already taken
         if (await _userRepository.IsEmailTakenAsync(request.Email, cancellationToken))
         {
             _logger.LogWarning("Email {Email} is already taken", request.Email);
-            return Result.Failure<CreateUserResponse>(Error.Conflict("User.EmailTaken", "Email taken", "The email is already taken"));
+            return Result.Failure<CreateUserResponse>([Error.Conflict("User.EmailTaken", "The email is already taken")]);
         }
 
         if (!Enum.TryParse<UserRoleType>(request.Role, out var role))
         {
             _logger.LogWarning("Invalid role specified: {Role}", request.Role);
-            return Result.Failure<CreateUserResponse>(Error.Validation("User.InvalidRole", "Invalid role", "The specified role is invalid"));
+            return Result.Failure<CreateUserResponse>([Error.Validation("User.InvalidRole", "The specified role is invalid")]);
         }
 
         var user = new User(

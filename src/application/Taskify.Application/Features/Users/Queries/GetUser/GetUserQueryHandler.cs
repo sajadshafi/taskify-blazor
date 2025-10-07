@@ -2,8 +2,6 @@ using Microsoft.Extensions.Logging;
 using Taskify.Application.Common.Interfaces;
 using Taskify.Application.Common.Models;
 using Taskify.Application.Contracts;
-using Taskify.Domain.Entities;
-using Taskify.SharedKernel.Repositories;
 using Taskify.SharedKernel.Results;
 
 namespace Taskify.Application.Features.Users.Queries.GetUser;
@@ -28,7 +26,7 @@ public class GetUserQueryHandler : IQueryHandler<GetUserQuery, GetUserResponse>
         if (user == null)
         {
             _logger.LogWarning("User with ID {UserId} not found", request.Id);
-            return Result.Failure<GetUserResponse>(Error.NotFound("User.NotFound", "User not found", $"User with ID {request.Id} was not found"));
+            return Result.Failure<GetUserResponse>([Error.NotFound("User.NotFound", $"User with ID {request.Id} was not found")]);
         }
 
         var response = new GetUserResponse(

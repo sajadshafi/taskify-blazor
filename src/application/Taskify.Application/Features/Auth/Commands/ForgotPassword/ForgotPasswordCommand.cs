@@ -28,7 +28,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     {
       if (string.IsNullOrWhiteSpace(request.Email))
       {
-        return Result.Failure(new Error("ForgotPassword.EmailRequired", "Email Required", "Email is required", ErrorType.Validation));
+        return Result.Failure([new Error("ForgotPassword.EmailRequired", "Email is required", ErrorType.Validation)]);
       }
 
       var user = await _userManager.FindByEmailAsync(request.Email);
@@ -50,7 +50,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     catch (Exception ex)
     {
       _logger.LogError(ex, "Error during password reset request for email: {Email}", request.Email);
-      return Result.Failure(Error.ServerError("Auth.ForgotPasswordError", "Forgot Password Error", "An error occurred during password reset request"));
+      return Result.Failure([Error.ServerError("Auth.ForgotPasswordError", "An error occurred during password reset request")]);
     }
   }
 }

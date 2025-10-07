@@ -29,8 +29,6 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponse>
 
   public async Task<Result<AuthResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
   {
-    try
-    {
       _logger.LogInformation("Processing login request for email: {Email}", request.Email);
 
       var user = await _userManager.FindByEmailAsync(request.Email);
@@ -38,14 +36,14 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponse>
       {
         _logger.LogWarning("Login attempt with non-existent email: {Email}", request.Email);
         return Result.Failure<AuthResponse>(
-            Error.Unauthorized("Auth.InvalidCredentials", "Invalid Credentials", "Invalid email or password"));
+            [Error.Unauthorized("Auth.InvalidCredentials", "Invalid email or password")]);
       }
 
       if (!user.IsActive)
       {
         _logger.LogWarning("Login attempt with inactive user: {Email}", request.Email);
         return Result.Failure<AuthResponse>(
-            Error.Unauthorized("Auth.UserInactive", "User Inactive", "User account is inactive"));
+            [Error.Unauthorized("Auth.UserInactive", "User account is inactive")]);
       }
 
       var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
@@ -56,11 +54,11 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponse>
         if (result.IsLockedOut)
         {
           return Result.Failure<AuthResponse>(
-              Error.Unauthorized("Auth.AccountLocked", "Account Locked", "Account is temporarily locked"));
+              [Error.Unauthorized("Auth.AccountLocked", "Account is temporarily locked")]);
         }
 
         return Result.Failure<AuthResponse>(
-            Error.Unauthorized("Auth.InvalidCredentials", "Invalid Credentials", "Invalid email or password"));
+            [Error.Unauthorized("Auth.InvalidCredentials", "Invalid email or password")]);
       }
 
       var token = _jwtService.GenerateAccessToken(user.Id, user.Email!, user.UserName!, user.Role.ToString());
@@ -71,13 +69,6 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponse>
 
       _logger.LogInformation("User logged in successfully: {Email}", request.Email);
       return Result.Success(authResponse);
-    }
-    catch (Exception ex)
-    {
-      _logger.LogError(ex, "Error occurred during login for email: {Email}", request.Email);
-      return Result.Failure<AuthResponse>(
-          Error.ServerError("Auth.LoginError", "Login Error", "An error occurred during login"));
-    }
   }
 
   private static UserDto MapToUserDto(User user)

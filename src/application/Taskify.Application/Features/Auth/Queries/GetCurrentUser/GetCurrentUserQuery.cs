@@ -3,4 +3,4 @@ using Taskify.Application.Contracts;
 
 namespace Taskify.Application.Features.Auth.Queries.GetCurrentUser;
 
-public record GetCurrentUserQuery(string UserId) : IQuery<UserDto>;
+public record GetCurrentUserQuery() : IQuery<UserDto>;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Taskify.Application.Common.Models;
 using Taskify.Application.Contracts;
+using Taskify.Application.Helpers;
 using Taskify.Domain.Entities;
 using Taskify.SharedKernel.Results;
 
@@ -9,56 +10,59 @@ namespace Taskify.Application.Features.Auth.Queries.GetCurrentUser;
 
 public class GetCurrentUserQueryHandler : IQueryHandler<GetCurrentUserQuery, UserDto>
 {
-  private readonly UserManager<User> _userManager;
-  private readonly ILogger<GetCurrentUserQueryHandler> _logger;
+    private readonly UserManager<User> _userManager;
+    private readonly ILogger<GetCurrentUserQueryHandler> _logger;
+    private readonly AuthHelpers _authHelpers;
 
-  public GetCurrentUserQueryHandler(
-      UserManager<User> userManager,
-      ILogger<GetCurrentUserQueryHandler> logger)
-  {
-    _userManager = userManager;
-    _logger = logger;
-  }
-
-  public async Task<Result<UserDto>> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
-  {
-    try
+    public GetCurrentUserQueryHandler(
+        UserManager<User> userManager,
+        ILogger<GetCurrentUserQueryHandler> logger,
+        AuthHelpers authHelpers)
     {
-      _logger.LogInformation("Getting current user info for user: {UserId}", request.UserId);
-
-      var user = await _userManager.FindByIdAsync(request.UserId);
-      if (user == null)
-      {
-        _logger.LogWarning("User not found: {UserId}", request.UserId);
-        return Result.Failure<UserDto>(
-            Error.NotFound("Auth.UserNotFound", "User Not Found", "User not found"));
-      }
-
-      var userDto = MapToUserDto(user);
-
-      _logger.LogInformation("Successfully retrieved current user info for user: {UserId}", request.UserId);
-      return Result.Success(userDto);
+        _userManager = userManager;
+        _logger = logger;
+        _authHelpers = authHelpers;
     }
-    catch (Exception ex)
+
+    public async Task<Result<UserDto>> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
     {
-      _logger.LogError(ex, "Error occurred while getting current user info for user: {UserId}", request.UserId);
-      return Result.Failure<UserDto>(
-          Error.ServerError("GetCurrentUser.Error", "Get Current User Error", "An error occurred while retrieving user information"));
-    }
-  }
+        _logger.LogInformation("Getting current user info for user");
 
-  private static UserDto MapToUserDto(User user)
-  {
-    return new UserDto(
-        user.Id,
-        user.UserName!,
-        user.Email!,
-        user.FirstName,
-        user.LastName,
-        user.FullName,
-        user.PhoneNumber,
-        user.IsActive,
-        user.Role,
-        user.CreatedAt);
-  }
+        Guid? userId = _authHelpers.GetCurrentUserId();
+
+        if (userId == null)
+        {
+            _logger.LogWarning("No authenticated user found in context");
+            return Result.Failure<UserDto>(
+                [Error.Unauthorized("Auth.Unauthenticated", "No authenticated user found")]);
+        }
+
+        var user = await _userManager.FindByIdAsync(userId.ToString()!);
+        if (user == null)
+        {
+            _logger.LogWarning("User not found: {UserId}", userId);
+            return Result.Failure<UserDto>(
+                [Error.NotFound("Auth.UserNotFound", "User not found")]);
+        }
+
+        var userDto = MapToUserDto(user);
+
+        _logger.LogInformation("Successfully retrieved current user info for user: {UserId}", userId);
+        return Result.Success(userDto);
+    }
+
+    private static UserDto MapToUserDto(User user)
+    {
+        return new UserDto(
+            user.Id,
+            user.UserName!,
+            user.Email!,
+            user.FirstName,
+            user.LastName,
+            user.FullName,
+            user.PhoneNumber,
+            user.IsActive,
+            user.Role,
+            user.CreatedAt);
+    }
 }

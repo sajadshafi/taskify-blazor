@@ -1,10 +1,11 @@
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Taskify.SharedKernel.Results;
 
 namespace Taskify.Application.Common.Behaviors;
 
-public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
     where TResponse : Result
 {
@@ -24,41 +25,18 @@ public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
 
         var context = new ValidationContext<TRequest>(request);
 
-        var validationResults = await Task.WhenAll(
-            _validators.Select(v => v.ValidateAsync(context, cancellationToken)));
-
-        var failures = validationResults
-            .SelectMany(r => r.Errors)
-            .Where(f => f != null)
+        var validationErrors = _validators
+            .Select(validator => validator.Validate(context))
+            .Where(validationResult => validationResult.Errors.Count > 0)
+            .SelectMany(validationResult => validationResult.Errors)
+            .Select(validationFailure => new Error(validationFailure.PropertyName, validationFailure.ErrorMessage, ErrorType.Validation))
             .ToList();
 
-        if (failures.Any())
+        if (validationErrors.Count > 0)
         {
-            var error = Error.Validation(
-                "Validation.Error",
-                "Validation failed",
-                string.Join("; ", failures.Select(f => f.ErrorMessage)));
-
-            return CreateValidationResult<TResponse>(error);
+            throw new Exceptions.ValidationException(validationErrors);
         }
 
         return await next();
-    }
-
-    private static TResult CreateValidationResult<TResult>(Error error)
-        where TResult : Result
-    {
-        if (typeof(TResult) == typeof(Result))
-        {
-            return (Result.Failure(error) as TResult)!;
-        }
-
-        object validationResult = typeof(Result<>)
-            .GetGenericTypeDefinition()
-            .MakeGenericType(typeof(TResult).GenericTypeArguments[0])
-            .GetMethod(nameof(Result.Failure))!
-            .Invoke(null, [error])!;
-
-        return (TResult)validationResult;
     }
 }

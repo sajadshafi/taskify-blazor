@@ -33,21 +33,21 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthRespo
       if (request.Password != request.ConfirmPassword)
       {
         return Result.Failure<AuthResponse>(
-            Error.Validation("Auth.PasswordMismatch", "Password Mismatch", "Password and confirm password do not match"));
+            [Error.Validation("Auth.PasswordMismatch", "Password and confirm password do not match")]);
       }
 
       var existingUser = await _userManager.FindByEmailAsync(request.Email);
       if (existingUser != null)
       {
         return Result.Failure<AuthResponse>(
-            Error.Conflict("Auth.EmailTaken", "Email Taken", "Email is already registered"));
+            [Error.Conflict("Auth.EmailTaken", "Email is already registered")]);
       }
 
       existingUser = await _userManager.FindByNameAsync(request.UserName);
       if (existingUser != null)
       {
         return Result.Failure<AuthResponse>(
-            Error.Conflict("Auth.UserNameTaken", "Username Taken", "Username is already taken"));
+            [Error.Conflict("Auth.UserNameTaken", "Username is already taken")]);
       }
 
       var user = new User(
@@ -64,7 +64,7 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthRespo
         var errors = string.Join(", ", result.Errors.Select(e => e.Description));
         _logger.LogWarning("User registration failed for email: {Email}. Errors: {Errors}", request.Email, errors);
         return Result.Failure<AuthResponse>(
-            Error.Validation("Auth.RegistrationFailed", "Registration Failed", errors));
+            [Error.Validation("Auth.RegistrationFailed", errors)]);
       }
 
       var token = _jwtService.GenerateAccessToken(user.Id, user.Email!, user.UserName!, user.Role.ToString());
@@ -80,7 +80,7 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthRespo
     {
       _logger.LogError(ex, "Error occurred during registration for email: {Email}", request.Email);
       return Result.Failure<AuthResponse>(
-          Error.ServerError("Auth.RegistrationError", "Registration Error", "An error occurred during registration"));
+          [Error.ServerError("Auth.RegistrationError", "An error occurred during registration")]);
     }
   }
 
