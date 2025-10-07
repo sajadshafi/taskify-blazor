@@ -1,7 +1,7 @@
 using Serilog;
+using Taskify.Api.Middleware;
 using Taskify.Application;
 using Taskify.Infrastructure;
-using Taskify.Infrastructure.Data;
 using Taskify.Infrastructure.Extensions;
 
 // Configure Serilog from appsettings.json
@@ -12,21 +12,15 @@ var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 
-Log.Logger = new LoggerConfiguration()
-    .ReadFrom.Configuration(configuration)
-    .CreateLogger();
-
 try
 {
     Log.Information("Starting Taskify API");
 
     var builder = WebApplication.CreateBuilder(args);
-
+    builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(configuration));
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     // Add Aspire service defaults
     builder.AddServiceDefaults();
-
-    // Add Aspire PostgreSQL connection
-    builder.AddNpgsqlDbContext<ApplicationDbContext>("taskifydb");
 
     // Add Serilog
     builder.Host.UseSerilog();
@@ -43,8 +37,8 @@ try
     });
 
     // Add services to the container.
-    builder.Services.AddApplication();
-    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddApplicationServices();
+    builder.AddInfrastructure();
 
     // Add controllers
     builder.Services.AddControllers();
@@ -116,7 +110,7 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
-
+    app.UseExceptionHandler(_ => { });
     // Map Aspire default endpoints
     app.MapDefaultEndpoints();
 
