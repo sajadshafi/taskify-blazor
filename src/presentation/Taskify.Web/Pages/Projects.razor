@@ -1,0 +1,638 @@
+﻿@page "/projects"
+@inject IProjectsApiService ProjectsApiService
+@inject IJSRuntime JSRuntime
+@using Taskify.Web.Services
+@using Taskify.Web.Models
+@using Taskify.Web.Components.Shared
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.ComponentModel.DataAnnotations
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Taskify | Projects</PageTitle>
+
+<div class="min-h-screen bg-gradient-to-br from-[#ea5508]/10 to-purple-600/10 p-6">
+    <div class="mx-auto max-w-7xl">
+        <!-- Header -->
+        <div class="glass-wrapper mb-6 p-6">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h1 class="mb-2 text-3xl font-bold text-gray-950/80">
+                        <i class="bi bi-kanban text-[#ea5508]"></i>
+                        Projects
+                    </h1>
+                    <p class="text-gray-950/60">Manage your projects and track progress</p>
+                </div>
+                <button @onclick="OpenCreateProjectModal" 
+                        class="flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#ea5508] to-[#b8440a] px-4 py-2 text-white shadow-lg transition-all hover:shadow-xl">
+                    <i class="bi bi-plus-circle"></i>
+                    Create Project
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="glass-wrapper mb-6 p-6">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-6">
+                <!-- Search -->
+                <div class="md:col-span-2 lg:col-span-3">
+                    <div class="relative">
+                        <input @bind="searchText" @onkeypress="@(async (e) => { if (e.Key == "Enter") await SearchProjects(); })"
+                               class="w-full rounded-lg border border-white/20 bg-white/10 px-10 py-2 text-gray-950/80 placeholder-gray-950/50 backdrop-blur-sm focus:border-[#ea5508]/50 focus:outline-none focus:ring-2 focus:ring-[#ea5508]/20"
+                               placeholder="Search projects..." />
+                        <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-950/50"></i>
+                        @if (!string.IsNullOrWhiteSpace(searchText))
+                        {
+                            <button @onclick="ClearSearch" 
+                                    class="absolute top-1/2 right-3 -translate-y-1/2 transform text-gray-950/50 hover:text-gray-950/80">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <select @bind="selectedStatus" @bind:after="FilterProjects" 
+                            class="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none">
+                        <option value="">All Status</option>
+                        <option value="Planning">Planning</option>
+                        <option value="Active">Active</option>
+                        <option value="OnHold">On Hold</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="md:col-span-2 lg:col-span-2">
+                    <div class="flex space-x-2">
+                        <button @onclick="@(() => SetFilterTab("All"))" 
+                                class="@GetTabClass("All") rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                            All
+                        </button>
+                        <button @onclick="@(() => SetFilterTab("Started"))" 
+                                class="@GetTabClass("Started") rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                            Started
+                        </button>
+                        <button @onclick="@(() => SetFilterTab("Approval"))" 
+                                class="@GetTabClass("Approval") rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                            Approval
+                        </button>
+                        <button @onclick="@(() => SetFilterTab("Completed"))" 
+                                class="@GetTabClass("Completed") rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                            Completed
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        @if (isLoading)
+        {
+            <div class="glass-wrapper p-12 text-center">
+                <div class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-[#ea5508]/20 border-t-[#ea5508]"></div>
+                <p class="text-gray-950/60">Loading projects...</p>
+            </div>
+        }
+        else if (projects == null || !projects.Any())
+        {
+            <!-- Empty State -->
+            <div class="glass-wrapper p-12 text-center">
+                <i class="bi bi-kanban mb-4 text-6xl text-gray-950/30"></i>
+                <h3 class="mb-2 text-xl font-semibold text-gray-950/70">No projects found</h3>
+                <p class="mb-6 text-gray-950/50">Get started by creating your first project</p>
+                <button @onclick="OpenCreateProjectModal" 
+                        class="rounded-lg bg-gradient-to-r from-[#ea5508] to-[#b8440a] px-6 py-3 text-white shadow-lg transition-all hover:shadow-xl">
+                    <i class="bi bi-plus-circle mr-2"></i>
+                    Create Your First Project
+                </button>
+            </div>
+        }
+        else
+        {
+            <!-- Project Cards Grid -->
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                @foreach (var project in projects)
+                {
+                    <div class="glass-wrapper group relative overflow-hidden p-6 transition-all duration-300 hover:scale-[1.02]">
+                        <!-- Project Icon -->
+                        <div class="mb-4 flex items-center justify-between">
+                            <div class="flex h-12 w-12 items-center justify-center rounded-lg @GetProjectIconColor(project.Status)">
+                                <i class="@GetProjectIcon(project.Status) text-xl text-white"></i>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button @onclick="@(() => EditProject(project.Id))" 
+                                        class="rounded-lg p-2 text-green-500 transition-colors hover:bg-green-500/10">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button @onclick="@(() => DeleteProject(project.Id))" 
+                                        class="rounded-lg p-2 text-red-500 transition-colors hover:bg-red-500/10">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Project Title and Key -->
+                        <div class="mb-3">
+                            <div class="mb-1 flex items-center justify-between">
+                                <h3 class="font-semibold text-gray-950/80">@project.Name</h3>
+                                <span class="rounded bg-[#ea5508]/20 px-2 py-1 text-xs font-medium text-[#ea5508]">
+                                    @project.Key
+                                </span>
+                            </div>
+                            <p class="line-clamp-2 text-sm text-gray-950/60">@project.Description</p>
+                        </div>
+
+                        <!-- Project Stats -->
+                        <div class="mb-4 grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="flex items-center justify-center space-x-1">
+                                    <i class="bi bi-paperclip text-gray-950/50"></i>
+                                    <span class="text-sm font-medium text-gray-950/70">@project.AttachmentsCount</span>
+                                </div>
+                                <p class="text-xs text-gray-950/50">Attachments</p>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-center space-x-1">
+                                    <i class="bi bi-people text-gray-950/50"></i>
+                                    <span class="text-sm font-medium text-gray-950/70">@project.MembersCount</span>
+                                </div>
+                                <p class="text-xs text-gray-950/50">Members</p>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-center space-x-1">
+                                    <i class="bi bi-list-task text-gray-950/50"></i>
+                                    <span class="text-sm font-medium text-gray-950/70">@project.TasksCount</span>
+                                </div>
+                                <p class="text-xs text-gray-950/50">Tasks</p>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mb-4">
+                            <div class="mb-2 flex items-center justify-between">
+                                <span class="text-xs text-gray-950/60">Progress</span>
+                                <span class="rounded-full px-2 py-1 text-xs @GetStatusBadgeColor(project.Status)">
+                                    <i class="bi bi-clock mr-1"></i>
+                                    @GetStatusDisplayName(project.Status)
+                                </span>
+                            </div>
+                            <div class="h-2 rounded-full bg-white/20">
+                                <div class="h-full rounded-full bg-gradient-to-r from-[#ea5508] to-[#b8440a] transition-all duration-500"
+                                     style="width: @GetProjectProgress(project.Status)%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Dates -->
+                        <div class="text-xs text-gray-950/50">
+                            <div class="flex items-center justify-between">
+                                <span>Started: @project.StartDate.ToString("MMM dd, yyyy")</span>
+                                @if (project.EndDate.HasValue)
+                                {
+                                    <span>Due: @project.EndDate.Value.ToString("MMM dd, yyyy")</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <div class="glass-wrapper mt-6 p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm text-gray-950/60">
+                            Showing @((currentPage - 1) * pageSize + 1) to @Math.Min(currentPage * pageSize, totalItems) of @totalItems projects
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button @onclick="PreviousPage" disabled="@(!hasPreviousPage)"
+                                    class="rounded-lg px-3 py-2 text-sm font-medium text-gray-950/70 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">
+                                <i class="bi bi-chevron-left"></i>
+                                Previous
+                            </button>
+                            
+                            @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                            {
+                                int page = i; // Capture loop variable
+                                <button @onclick="@(() => GoToPage(page))" 
+                                        class="@(page == currentPage ? "bg-[#ea5508] text-white" : "text-gray-950/70 hover:bg-white/10") rounded-lg px-3 py-2 text-sm font-medium transition-colors">
+                                    @(page)
+                                </button>
+                            }
+                            
+                            <button @onclick="NextPage" disabled="@(!hasNextPage)"
+                                    class="rounded-lg px-3 py-2 text-sm font-medium text-gray-950/70 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">
+                                Next
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Create/Edit Project Modal -->
+@if (showCreateProjectModal)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" @onclick="CloseCreateProjectModal">
+        <div class="glass-wrapper w-full max-w-md p-6" @onclick:stopPropagation="true">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-gray-950/80">
+                    @(editingProject == null ? "Create New Project" : "Edit Project")
+                </h2>
+                <button @onclick="CloseCreateProjectModal" 
+                        class="rounded-lg p-2 text-gray-950/50 hover:bg-white/10">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <EditForm Model="@projectModel" OnValidSubmit="@SaveProject" class="space-y-4">
+                <DataAnnotationsValidator />
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-gray-950/70">Project Name</label>
+                    <InputText @bind-Value="projectModel.Name" 
+                               class="placeholder-gray-950/50 w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none"
+                               placeholder="Enter project name" />
+                    <ValidationMessage For="@(() => projectModel.Name)" class="mt-1 text-xs text-red-400" />
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-gray-950/70">Description</label>
+                    <InputTextArea @bind-Value="projectModel.Description" rows="3"
+                                   class="placeholder-gray-950/50 w-full resize-none rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none"
+                                   placeholder="Describe your project" />
+                    <ValidationMessage For="@(() => projectModel.Description)" class="mt-1 text-xs text-red-400" />
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-gray-950/70">Project Key</label>
+                    <InputText @bind-Value="projectModel.Key" disabled="@(editingProject != null)"
+                               class="placeholder-gray-950/50 w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none disabled:opacity-50"
+                               placeholder="e.g., PROJ, TSK" />
+                    <ValidationMessage For="@(() => projectModel.Key)" class="mt-1 text-xs text-red-400" />
+                    @if (editingProject == null)
+                    {
+                        <p class="mt-1 text-xs text-gray-950/50">Use 2-10 uppercase letters (e.g., PROJ, TASK)</p>
+                    }
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-gray-950/70">Start Date</label>
+                    <InputDate @bind-Value="projectModel.StartDate" 
+                               class="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none" />
+                    <ValidationMessage For="@(() => projectModel.StartDate)" class="mt-1 text-xs text-red-400" />
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-gray-950/70">End Date (Optional)</label>
+                    <InputDate @bind-Value="projectModel.EndDate" 
+                               class="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-gray-950/80 backdrop-blur-sm focus:border-[#ea5508]/50 focus:ring-2 focus:ring-[#ea5508]/20 focus:outline-none" />
+                    <ValidationMessage For="@(() => projectModel.EndDate)" class="mt-1 text-xs text-red-400" />
+                </div>
+
+                <div class="flex space-x-3 pt-4">
+                    <button type="submit" disabled="@isSaving"
+                            class="flex-1 rounded-lg bg-gradient-to-r from-[#ea5508] to-[#b8440a] px-4 py-2 text-white transition-all hover:shadow-lg disabled:opacity-50">
+                        @if (isSaving)
+                        {
+                            <i class="bi bi-arrow-clockwise mr-2 animate-spin"></i>
+                        }
+                        @(editingProject == null ? "Create Project" : "Update Project")
+                    </button>
+                    <button type="button" @onclick="CloseCreateProjectModal"
+                            class="rounded-lg border border-white/20 px-4 py-2 text-gray-950/70 transition-colors hover:bg-white/10">
+                        Cancel
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<!-- Error Dialog -->
+<ErrorDialog IsVisible="@showErrorDialog" Message="@errorMessage" OnClose="@CloseErrorDialog" />
+
+@code {
+    private List<ProjectSummaryDto> projects = new();
+    private bool isLoading = true;
+    private bool showErrorDialog = false;
+    private string errorMessage = string.Empty;
+    
+    // Filtering and pagination
+    private string searchText = string.Empty;
+    private string selectedStatus = string.Empty;
+    private string activeFilterTab = "All";
+    private int currentPage = 1;
+    private int pageSize = 9;
+    private int totalItems = 0;
+    private int totalPages = 0;
+    private bool hasPreviousPage = false;
+    private bool hasNextPage = false;
+
+    // Create/Edit modal
+    private bool showCreateProjectModal = false;
+    private bool isSaving = false;
+    private ProjectFormModel projectModel = new();
+    private ProjectSummaryDto? editingProject = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjects();
+    }
+
+    private async Task LoadProjects()
+    {
+        isLoading = true;
+        try
+        {
+            var request = new GetProjectsRequest(
+                SearchText: searchText,
+                PageNumber: currentPage,
+                PageSize: pageSize,
+                Status: selectedStatus,
+                SortByColumn: "CreatedAt",
+                SortDirection: "Descending"
+            );
+
+            var result = await ProjectsApiService.GetProjectsAsync(request);
+            
+            if (result is not null && result.IsSuccess)
+            {
+                // projects = result.Value.Items;
+                // totalItems = result.Value.TotalCount;
+                // totalPages = result.Value.TotalPages;
+                // hasPreviousPage = result.Value.HasPreviousPage;
+                // hasNextPage = result.Value.HasNextPage;
+            }
+            else
+            {
+                errorMessage = result?.Errors?.FirstOrDefault()?.Description ?? "Something went wrong!";
+                showErrorDialog = true;
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "An error occurred while loading projects.";
+            showErrorDialog = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchProjects()
+    {
+        currentPage = 1;
+        await LoadProjects();
+    }
+
+    private async Task FilterProjects()
+    {
+        currentPage = 1;
+        await LoadProjects();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchText = string.Empty;
+        currentPage = 1;
+        await LoadProjects();
+    }
+
+    private async Task SetFilterTab(string tab)
+    {
+        activeFilterTab = tab;
+        selectedStatus = tab switch
+        {
+            "Started" => "Active",
+            "Approval" => "OnHold",
+            "Completed" => "Completed",
+            _ => string.Empty
+        };
+        currentPage = 1;
+        await LoadProjects();
+    }
+
+    private string GetTabClass(string tab)
+    {
+        return tab == activeFilterTab
+            ? "bg-[#ea5508] text-white"
+            : "text-gray-950/70 hover:bg-white/10";
+    }
+
+    private async Task PreviousPage()
+    {
+        if (hasPreviousPage)
+        {
+            currentPage--;
+            await LoadProjects();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (hasNextPage)
+        {
+            currentPage++;
+            await LoadProjects();
+        }
+    }
+
+    private async Task GoToPage(int page)
+    {
+        currentPage = page;
+        await LoadProjects();
+    }
+
+    private void OpenCreateProjectModal()
+    {
+        editingProject = null;
+        projectModel = new ProjectFormModel();
+        showCreateProjectModal = true;
+    }
+
+    private void EditProject(Guid projectId)
+    {
+        var project = projects.FirstOrDefault(p => p.Id == projectId);
+        if (project != null)
+        {
+            editingProject = project;
+            projectModel = new ProjectFormModel
+            {
+                Name = project.Name,
+                Description = project.Description,
+                Key = project.Key,
+                StartDate = project.StartDate,
+                EndDate = project.EndDate
+            };
+            showCreateProjectModal = true;
+        }
+    }
+
+    private void CloseCreateProjectModal()
+    {
+        showCreateProjectModal = false;
+        editingProject = null;
+        projectModel = new ProjectFormModel();
+    }
+
+    private async Task SaveProject()
+    {
+        isSaving = true;
+        try
+        {
+            if (editingProject == null)
+            {
+                // Create new project
+                var createRequest = new CreateProjectRequest(
+                    projectModel.Name!,
+                    projectModel.Description!,
+                    projectModel.Key!.ToUpper(),
+                    projectModel.StartDate,
+                    projectModel.EndDate
+                );
+
+                var result = await ProjectsApiService.CreateProjectAsync(createRequest);
+                
+                if (result is not null && result.IsSuccess)
+                {
+                    CloseCreateProjectModal();
+                    await LoadProjects();
+                }
+                else
+                {
+                    errorMessage = result?.Errors?.FirstOrDefault()?.Description ?? "Something went wrong";
+                    showErrorDialog = true;
+                }
+            }
+            else
+            {
+                // Update existing project
+                var updateRequest = new UpdateProjectRequest(
+                    projectModel.Name!,
+                    projectModel.Description!,
+                    projectModel.EndDate
+                );
+
+                var result = await ProjectsApiService.UpdateProjectAsync(editingProject.Id, updateRequest);
+                
+                if (result is not null && result.IsSuccess)
+                {
+                    CloseCreateProjectModal();
+                    await LoadProjects();
+                }
+                else
+                {
+                    errorMessage = result?.Errors?.FirstOrDefault()?.Description ?? "Something went wrong";
+                    showErrorDialog = true;
+                }
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "An error occurred while saving the project.";
+            showErrorDialog = true;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteProject(Guid projectId)
+    {
+        if (await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this project?"))
+        {
+            var result = await ProjectsApiService.DeleteProjectAsync(projectId);
+            
+            if (result is not null && result.IsSuccess)
+            {
+                await LoadProjects();
+            }
+            else
+            {
+                errorMessage = result?.Errors?.FirstOrDefault()?.Description ?? "Something went wrong";
+                showErrorDialog = true;
+            }
+        }
+    }
+
+    private void CloseErrorDialog()
+    {
+        showErrorDialog = false;
+        errorMessage = string.Empty;
+    }
+
+    // Helper methods for styling
+    private string GetProjectIcon(string status) => status switch
+    {
+        "Planning" => "bi-lightbulb",
+        "Active" => "bi-play-circle",
+        "OnHold" => "bi-pause-circle",
+        "Completed" => "bi-check-circle",
+        "Cancelled" => "bi-x-circle",
+        _ => "bi-kanban"
+    };
+
+    private string GetProjectIconColor(string status) => status switch
+    {
+        "Planning" => "bg-blue-500",
+        "Active" => "bg-green-500",
+        "OnHold" => "bg-yellow-500",
+        "Completed" => "bg-purple-500",
+        "Cancelled" => "bg-red-500",
+        _ => "bg-gray-500"
+    };
+
+    private string GetStatusBadgeColor(string status) => status switch
+    {
+        "Planning" => "bg-blue-500/20 text-blue-400",
+        "Active" => "bg-green-500/20 text-green-400",
+        "OnHold" => "bg-yellow-500/20 text-yellow-400",
+        "Completed" => "bg-purple-500/20 text-purple-400",
+        "Cancelled" => "bg-red-500/20 text-red-400",
+        _ => "bg-gray-500/20 text-gray-400"
+    };
+
+    private string GetStatusDisplayName(string status) => status switch
+    {
+        "OnHold" => "On Hold",
+        _ => status
+    };
+
+    private int GetProjectProgress(string status) => status switch
+    {
+        "Planning" => 25,
+        "Active" => 60,
+        "OnHold" => 45,
+        "Completed" => 100,
+        "Cancelled" => 0,
+        _ => 0
+    };
+
+    public class ProjectFormModel
+    {
+        [Required(ErrorMessage = "Project name is required")]
+        [StringLength(200, ErrorMessage = "Project name must not exceed 200 characters")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Description is required")]
+        [StringLength(1000, ErrorMessage = "Description must not exceed 1000 characters")]
+        public string? Description { get; set; }
+
+        [Required(ErrorMessage = "Project key is required")]
+        [RegularExpression(@"^[A-Z]{2,10}$", ErrorMessage = "Project key must be 2-10 uppercase letters")]
+        public string? Key { get; set; }
+
+        [Required(ErrorMessage = "Start date is required")]
+        public DateTime StartDate { get; set; } = DateTime.Today;
+
+        public DateTime? EndDate { get; set; }
+    }
+}

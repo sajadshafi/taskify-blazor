@@ -141,11 +141,11 @@
             else
             {
                 // Show error message
-                errorMessage = result.Error.Description;
+                errorMessage = result.Errors.FirstOrDefault()?.Description ?? "An error occured";
                 showErrorDialog = true;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             errorMessage = "An unexpected error occurred. Please try again.";
             showErrorDialog = true;

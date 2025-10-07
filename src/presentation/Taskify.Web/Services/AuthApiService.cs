@@ -29,7 +29,7 @@ public class AuthApiService : IAuthApiService
                 var authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
                 return authResponse != null 
                     ? Result.Success(authResponse)
-                    : Result.Failure<AuthResponse>(Error.ServerError("Auth.InvalidResponse", "Invalid Response", "Invalid response from server"));
+                    : Result.Failure<AuthResponse>([Error.ServerError("Auth.InvalidResponse", "Invalid response from server")]);
             }
 
             var errorContent = await response.Content.ReadAsStringAsync();
@@ -37,22 +37,22 @@ public class AuthApiService : IAuthApiService
             
             return response.StatusCode switch
             {
-                System.Net.HttpStatusCode.Unauthorized => Result.Failure<AuthResponse>(Error.Validation("Auth.InvalidCredentials", "Invalid Credentials", errorMessage)),
-                System.Net.HttpStatusCode.BadRequest => Result.Failure<AuthResponse>(Error.Validation("Auth.ValidationError", "Validation Error", errorMessage)),
-                _ => Result.Failure<AuthResponse>(Error.ServerError("Auth.LoginFailed", "Login Failed", errorMessage))
+                System.Net.HttpStatusCode.Unauthorized => Result.Failure<AuthResponse>([Error.Validation("Auth.InvalidCredentials", errorMessage)]),
+                System.Net.HttpStatusCode.BadRequest => Result.Failure<AuthResponse>([Error.Validation("Auth.ValidationError", errorMessage)]),
+                _ => Result.Failure<AuthResponse>([Error.ServerError("Auth.LoginFailed", errorMessage)])
             };
         }
         catch (HttpRequestException)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.NetworkError", "Network Error", "Network error occurred. Please check your connection."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.NetworkError", "Network error occurred. Please check your connection.")]);
         }
         catch (TaskCanceledException)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.Timeout", "Request Timeout", "Request timed out. Please try again."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.Timeout", "Request timed out. Please try again.")]);
         }
         catch (Exception)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 
@@ -67,7 +67,7 @@ public class AuthApiService : IAuthApiService
                 var authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
                 return authResponse != null 
                     ? Result.Success(authResponse)
-                    : Result.Failure<AuthResponse>(Error.ServerError("Auth.InvalidResponse", "Invalid Response", "Invalid response from server"));
+                    : Result.Failure<AuthResponse>([Error.ServerError("Auth.InvalidResponse", "Invalid response from server")]);
             }
 
             var errorContent = await response.Content.ReadAsStringAsync();
@@ -75,22 +75,22 @@ public class AuthApiService : IAuthApiService
             
             return response.StatusCode switch
             {
-                System.Net.HttpStatusCode.Conflict => Result.Failure<AuthResponse>(Error.Conflict("Auth.UserExists", "User Exists", errorMessage)),
-                System.Net.HttpStatusCode.BadRequest => Result.Failure<AuthResponse>(Error.Validation("Auth.ValidationError", "Validation Error", errorMessage)),
-                _ => Result.Failure<AuthResponse>(Error.ServerError("Auth.RegisterFailed", "Registration Failed", errorMessage))
+                System.Net.HttpStatusCode.Conflict => Result.Failure<AuthResponse>([Error.Conflict("Auth.UserExists", errorMessage)]),
+                System.Net.HttpStatusCode.BadRequest => Result.Failure<AuthResponse>([Error.Validation("Auth.ValidationError", errorMessage)]),
+                _ => Result.Failure<AuthResponse>([Error.ServerError("Auth.RegisterFailed", errorMessage)])
             };
         }
         catch (HttpRequestException)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.NetworkError", "Network Error", "Network error occurred. Please check your connection."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.NetworkError", "Network error occurred. Please check your connection.")]);
         }
         catch (TaskCanceledException)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.Timeout", "Request Timeout", "Request timed out. Please try again."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.Timeout", "Request timed out. Please try again.")]);
         }
         catch (Exception)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 
@@ -105,17 +105,17 @@ public class AuthApiService : IAuthApiService
                 var authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
                 return authResponse != null 
                     ? Result.Success(authResponse)
-                    : Result.Failure<AuthResponse>(Error.ServerError("Auth.InvalidResponse", "Invalid Response", "Invalid response from server"));
+                    : Result.Failure<AuthResponse>([Error.ServerError("Auth.InvalidResponse", "Invalid response from server")]);
             }
 
             var errorContent = await response.Content.ReadAsStringAsync();
             var errorMessage = TryParseErrorMessage(errorContent) ?? "Token refresh failed";
             
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.RefreshFailed", "Token Refresh Failed", errorMessage));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.RefreshFailed", errorMessage)]);
         }
         catch (Exception)
         {
-            return Result.Failure<AuthResponse>(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure<AuthResponse>([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 
@@ -133,11 +133,11 @@ public class AuthApiService : IAuthApiService
             var errorContent = await response.Content.ReadAsStringAsync();
             var errorMessage = TryParseErrorMessage(errorContent) ?? "Logout failed";
             
-            return Result.Failure(Error.ServerError("Auth.LogoutFailed", "Logout Failed", errorMessage));
+            return Result.Failure([Error.ServerError("Auth.LogoutFailed", errorMessage)]);
         }
         catch (Exception)
         {
-            return Result.Failure(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 
@@ -152,7 +152,7 @@ public class AuthApiService : IAuthApiService
                 var user = await response.Content.ReadFromJsonAsync<UserDto>(_jsonOptions);
                 return user != null 
                     ? Result.Success(user)
-                    : Result.Failure<UserDto>(Error.ServerError("Auth.InvalidResponse", "Invalid Response", "Invalid response from server"));
+                    : Result.Failure<UserDto>([Error.ServerError("Auth.InvalidResponse", "Invalid response from server")]);
             }
 
             var errorContent = await response.Content.ReadAsStringAsync();
@@ -160,14 +160,14 @@ public class AuthApiService : IAuthApiService
             
             return response.StatusCode switch
             {
-                System.Net.HttpStatusCode.Unauthorized => Result.Failure<UserDto>(Error.Unauthorized("Auth.Unauthorized", "Unauthorized", "You are not authorized")),
-                System.Net.HttpStatusCode.NotFound => Result.Failure<UserDto>(Error.NotFound("Auth.UserNotFound", "User Not Found", "User not found")),
-                _ => Result.Failure<UserDto>(Error.ServerError("Auth.GetUserFailed", "Get User Failed", errorMessage))
+                System.Net.HttpStatusCode.Unauthorized => Result.Failure<UserDto>([Error.Unauthorized("Auth.Unauthorized", "You are not authorized")]),
+                System.Net.HttpStatusCode.NotFound => Result.Failure<UserDto>([Error.NotFound("Auth.UserNotFound", "User not found")]),
+                _ => Result.Failure<UserDto>([Error.ServerError("Auth.GetUserFailed", errorMessage)])
             };
         }
         catch (Exception)
         {
-            return Result.Failure<UserDto>(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure<UserDto>([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 
@@ -187,14 +187,14 @@ public class AuthApiService : IAuthApiService
             
             return response.StatusCode switch
             {
-                System.Net.HttpStatusCode.BadRequest => Result.Failure(Error.Validation("Auth.ValidationError", "Validation Error", errorMessage)),
-                System.Net.HttpStatusCode.Unauthorized => Result.Failure(Error.Unauthorized("Auth.Unauthorized", "Unauthorized", "You are not authorized")),
-                _ => Result.Failure(Error.ServerError("Auth.ChangePasswordFailed", "Change Password Failed", errorMessage))
+                System.Net.HttpStatusCode.BadRequest => Result.Failure([Error.Validation("Auth.ValidationError", errorMessage)]),
+                System.Net.HttpStatusCode.Unauthorized => Result.Failure([Error.Unauthorized("Auth.Unauthorized", "You are not authorized")]),
+                _ => Result.Failure([Error.ServerError("Auth.ChangePasswordFailed", errorMessage)])
             };
         }
         catch (Exception)
         {
-            return Result.Failure(Error.ServerError("Auth.UnexpectedError", "Unexpected Error", "An unexpected error occurred."));
+            return Result.Failure([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
 

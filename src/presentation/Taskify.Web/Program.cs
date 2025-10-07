@@ -29,6 +29,11 @@ public class Program
             client.BaseAddress = new Uri(apiBaseUrl);
         }).AddHttpMessageHandler<AuthorizationMessageHandler>();
 
+        builder.Services.AddHttpClient<IProjectsApiService, ProjectsApiService>(client =>
+        {
+            client.BaseAddress = new Uri(apiBaseUrl);
+        }).AddHttpMessageHandler<AuthorizationMessageHandler>();
+
         // Register additional HttpClient for non-auth requests
         builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
 

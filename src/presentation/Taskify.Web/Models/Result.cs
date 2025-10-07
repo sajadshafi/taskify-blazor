@@ -11,74 +11,64 @@ public enum ErrorType
     Forbidden = 6
 }
 
-public sealed record Error(string Code, string Name, string Description, ErrorType Type = ErrorType.ServerError)
+public sealed record Error(string Code, string Description, ErrorType Type = ErrorType.ServerError)
 {
-    public static readonly Error None = new(string.Empty, string.Empty, string.Empty, ErrorType.None);
-    public static readonly Error NullValue = new("Error.NullValue", "Null value", "A null value was provided", ErrorType.Validation);
+    public static readonly Error None = new(string.Empty, string.Empty, ErrorType.None);
+    public static readonly Error NullValue = new("Error.NullValue", "A null value was provided", ErrorType.Validation);
 
     public static implicit operator string(Error error) => error.Code;
 
     // Factory methods for different error types
-    public static Error Validation(string code, string name, string description) =>
-        new(code, name, description, ErrorType.Validation);
+    public static Error Validation(string code, string description) =>
+        new(code, description, ErrorType.Validation);
 
-    public static Error NotFound(string code, string name, string description) =>
-        new(code, name, description, ErrorType.NotFound);
+    public static Error NotFound(string code, string description) =>
+        new(code, description, ErrorType.NotFound);
 
-    public static Error Conflict(string code, string name, string description) =>
-        new(code, name, description, ErrorType.Conflict);
+    public static Error Conflict(string code, string description) =>
+        new(code, description, ErrorType.Conflict);
 
-    public static Error Unauthorized(string code, string name, string description) =>
-        new(code, name, description, ErrorType.Unauthorized);
+    public static Error Unauthorized(string code, string description) =>
+        new(code, description, ErrorType.Unauthorized);
 
-    public static Error Forbidden(string code, string name, string description) =>
-        new(code, name, description, ErrorType.Forbidden);
+    public static Error Forbidden(string code, string description) =>
+        new(code, description, ErrorType.Forbidden);
 
-    public static Error ServerError(string code, string name, string description) =>
-        new(code, name, description, ErrorType.ServerError);
+    public static Error ServerError(string code, string description) =>
+        new(code, description, ErrorType.ServerError);
 }
 
 public class Result
 {
-    protected Result(bool isSuccess, Error error)
+    protected Result(bool isSuccess, List<Error> errors)
     {
-        if (isSuccess && error != Error.None)
-        {
-            throw new InvalidOperationException("A successful result cannot have an error.");
-        }
-
-        if (!isSuccess && error == Error.None)
-        {
-            throw new InvalidOperationException("A failed result must have an error.");
-        }
-
         IsSuccess = isSuccess;
-        Error = error;
+        Errors = errors;
     }
 
     public bool IsSuccess { get; }
     public bool IsFailure => !IsSuccess;
-    public Error Error { get; }
+    public List<Error> Errors { get; set; } = [];
 
-    public static Result Success() => new(true, Error.None);
-    public static Result Failure(Error error) => new(false, error);
+    public static Result Success() => new(true, [Error.None]);
+    public static Result Failure(List<Error> errors) => new(false, errors);
 
     public static Result<TValue> Success<TValue>(TValue value) =>
-        new(value, true, Error.None);
+        new(value, true, [Error.None]);
 
-    public static Result<TValue> Failure<TValue>(Error error) =>
-        new(default, false, error);
+    public static Result<TValue> Failure<TValue>(List<Error> errors) =>
+        new(default, false, errors);
 
     public static Result<TValue> Create<TValue>(TValue? value) =>
-        value is not null ? Success(value) : Failure<TValue>(Error.NullValue);
+        value is not null ? Success(value) : Failure<TValue>([Error.NullValue]);
 }
 
 public class Result<TValue> : Result
 {
     private readonly TValue? _value;
 
-    protected internal Result(TValue? value, bool isSuccess, Error error)
-        : base(isSuccess, error)
+    protected internal Result(TValue? value, bool isSuccess, List<Error> errors)
+        : base(isSuccess, errors)
     {
         _value = value;
     }
@@ -86,6 +76,4 @@ public class Result<TValue> : Result
     public TValue Value => IsSuccess
         ? _value!
         : throw new InvalidOperationException("The value of a failure result can not be accessed.");
-
-    public static implicit operator Result<TValue>(TValue? value) => Create(value);
 }
