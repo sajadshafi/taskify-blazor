@@ -12,12 +12,12 @@ public static class ResultExtensions
             throw new InvalidOperationException("Cannot convert successful result to problem details");
         }
 
+        ErrorType? errorType = result?.Errors?.FirstOrDefault()?.ErrorType;
         var problemDetails = new ProblemDetails
         {
-            Title = result.Error.Name,
-            Detail = result.Error.Description,
-            Type = GetProblemType(result.Error.Type),
-            Status = GetStatusCode(result.Error.Type)
+            Title = errorType?.GetTitle() ?? "Internal Server Error",
+            Type = errorType?.GetProblemType() ?? "",
+            Status = errorType?.GetStatusCode() ?? StatusCodes.Status500InternalServerError
         };
 
         return new ObjectResult(problemDetails)
@@ -33,12 +33,12 @@ public static class ResultExtensions
             throw new InvalidOperationException("Cannot convert successful result to problem details");
         }
 
+        ErrorType? errorType = result?.Errors?.FirstOrDefault()?.ErrorType;
         var problemDetails = new ProblemDetails
         {
-            Title = result.Error.Name,
-            Detail = result.Error.Description,
-            Type = GetProblemType(result.Error.Type),
-            Status = GetStatusCode(result.Error.Type)
+            Title = errorType?.GetTitle() ?? "Internal Server Error",
+            Type = errorType?.GetProblemType() ?? "",
+            Status = errorType?.GetStatusCode() ?? StatusCodes.Status500InternalServerError
         };
 
         return new ObjectResult(problemDetails)
@@ -47,7 +47,7 @@ public static class ResultExtensions
         };
     }
 
-    private static string GetProblemType(ErrorType errorType) => errorType switch
+    private static string GetProblemType(this ErrorType errorType) => errorType switch
     {
         ErrorType.Validation => "https://tools.ietf.org/html/rfc7231#section-6.5.1",
         ErrorType.NotFound => "https://tools.ietf.org/html/rfc7231#section-6.5.4",
@@ -58,7 +58,7 @@ public static class ResultExtensions
         _ => "https://tools.ietf.org/html/rfc7231#section-6.6.1"
     };
 
-    private static int GetStatusCode(ErrorType errorType) => errorType switch
+    private static int GetStatusCode(this ErrorType errorType) => errorType switch
     {
         ErrorType.Validation => StatusCodes.Status400BadRequest,
         ErrorType.NotFound => StatusCodes.Status404NotFound,
@@ -67,5 +67,16 @@ public static class ResultExtensions
         ErrorType.Forbidden => StatusCodes.Status403Forbidden,
         ErrorType.ServerError => StatusCodes.Status500InternalServerError,
         _ => StatusCodes.Status500InternalServerError
+    };
+
+    private static string GetTitle(this ErrorType errorType) => errorType switch
+    {
+        ErrorType.Validation => "Bad Request",
+        ErrorType.NotFound => "Not Found",
+        ErrorType.Conflict => "Conflict",
+        ErrorType.Unauthorized => "UnAuthorized",
+        ErrorType.Forbidden => "Forbidden",
+        ErrorType.ServerError => "Internal Server Error",
+        _ => "Internal Server Error"
     };
 }
