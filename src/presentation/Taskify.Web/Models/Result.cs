@@ -40,40 +40,21 @@ public sealed record Error(string Code, string Description, ErrorType Type = Err
 
 public class Result
 {
-    protected Result(bool isSuccess, List<Error> errors)
-    {
-        IsSuccess = isSuccess;
-        Errors = errors;
-    }
-
-    public bool IsSuccess { get; }
+    public bool IsSuccess { get; set; }
     public bool IsFailure => !IsSuccess;
     public List<Error> Errors { get; set; } = [];
 
-    public static Result Success() => new(true, [Error.None]);
-    public static Result Failure(List<Error> errors) => new(false, errors);
+    public static Result Success() => new() { IsSuccess = true, Errors = [] };
+    public static Result Failure(List<Error> errors) => new() { IsSuccess = false, Errors = errors };
 
     public static Result<TValue> Success<TValue>(TValue value) =>
-        new(value, true, [Error.None]);
+        new() { Value = value, IsSuccess = true, Errors = [] };
 
     public static Result<TValue> Failure<TValue>(List<Error> errors) =>
-        new(default, false, errors);
-
-    public static Result<TValue> Create<TValue>(TValue? value) =>
-        value is not null ? Success(value) : Failure<TValue>([Error.NullValue]);
+        new() { Value = default, IsSuccess = false, Errors = errors };
 }
 
 public class Result<TValue> : Result
 {
-    private readonly TValue? _value;
-
-    protected internal Result(TValue? value, bool isSuccess, List<Error> errors)
-        : base(isSuccess, errors)
-    {
-        _value = value;
-    }
-
-    public TValue Value => IsSuccess
-        ? _value!
-        : throw new InvalidOperationException("The value of a failure result can not be accessed.");
+    public TValue? Value { get; set; }
 }

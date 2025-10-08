@@ -3,6 +3,7 @@
 @inject NavigationManager NavigationManager
 @inject IAuthApiService AuthApiService
 @inject CustomAuthenticationStateProvider AuthStateProvider
+@using System.Text.Json
 @using Taskify.Web.Services
 @using Taskify.Web.Models
 @using Taskify.Web.Components.Shared
@@ -132,11 +133,30 @@
 
             if (result.IsSuccess)
             {
-                // Store authentication state
-                await AuthStateProvider.MarkUserAsAuthenticated(result.Value);
-                
-                // Navigate to dashboard after successful login (SPA navigation, no page refresh)
-                NavigationManager.NavigateTo("/dashboard");
+                try
+                {
+                    Console.WriteLine($"Result: {JsonSerializer.Serialize(result)}");
+                    await AuthStateProvider.MarkUserAsAuthenticated(result.Value);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error Occured: {ex.ToString()}");
+                    errorMessage = $"Failed to update authentication state: {ex.Message}";
+                    showErrorDialog = true;
+                    return;
+                }
+
+                try
+                {
+                    // Navigate to dashboard after successful login (SPA navigation, no page refresh)
+                    NavigationManager.NavigateTo("/dashboard");
+                }
+                catch (Exception ex)
+                {
+                    errorMessage = $"Failed to navigate to dashboard: {ex.Message}";
+                    showErrorDialog = true;
+                    return;
+                }
             }
             else
             {
@@ -145,9 +165,19 @@
                 showErrorDialog = true;
             }
         }
-        catch (Exception)
+        catch (HttpRequestException ex)
         {
-            errorMessage = "An unexpected error occurred. Please try again.";
+            errorMessage = "Network error occurred. Please check your connection.";
+            showErrorDialog = true;
+        }
+        catch (TaskCanceledException ex)
+        {
+            errorMessage = "Request timed out. Please try again.";
+            showErrorDialog = true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An unexpected error occurred during login: {ex.Message}";
             showErrorDialog = true;
         }
         finally

@@ -14,7 +14,7 @@ public class AuthApiService : IAuthApiService
         _httpClient = httpClient;
         _jsonOptions = new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNameCaseInsensitive = false
         };
     }
 
@@ -26,9 +26,9 @@ public class AuthApiService : IAuthApiService
             
             if (response.IsSuccessStatusCode)
             {
-                var authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
+                var authResponse = await response.Content.ReadFromJsonAsync<Result<AuthResponse>>(_jsonOptions);
                 return authResponse != null 
-                    ? Result.Success(authResponse)
+                    ? Result.Success(authResponse.Value)
                     : Result.Failure<AuthResponse>([Error.ServerError("Auth.InvalidResponse", "Invalid response from server")]);
             }
 
@@ -50,8 +50,9 @@ public class AuthApiService : IAuthApiService
         {
             return Result.Failure<AuthResponse>([Error.ServerError("Auth.Timeout", "Request timed out. Please try again.")]);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Console.WriteLine($"Result: {ex}");
             return Result.Failure<AuthResponse>([Error.ServerError("Auth.UnexpectedError", "An unexpected error occurred.")]);
         }
     }
